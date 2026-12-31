@@ -1,0 +1,10 @@
+node_modules/
+raw/
+*.sqlite*
+.env
+*.jpg
+!public/*.jpg
+*.log
+check.cjs
+public/app.js
+public/app.css

@@ -1,0 +1,30 @@
+{
+  "name": "japanese-review",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node tests.cjs && node test-api.cjs",
+    "build": "node build.cjs",
+    "start": "node build.cjs && node --env-file-if-exists=.env server.cjs"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "kuromoji": "^0.1.2",
+    "lucide-react": "^1.98.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
