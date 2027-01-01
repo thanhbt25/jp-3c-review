@@ -33,9 +33,23 @@ for (let q of bank) {
 }
 let prev = [];
 for (let i = 0; i < 100; i++) {
-  let ids = make(bank, prev),
-    s = session(ids, "Test", map, 60);
+  let ids = make(bank, i % 10, require("./engine.cjs").counts),
+    s = session(ids, "Test", map, 60, "paper:" + (i % 10));
+  assert.deepEqual(
+    s.orders,
+    session(
+      make(bank, i % 10, require("./engine.cjs").counts),
+      "Test",
+      map,
+      60,
+      "paper:" + (i % 10),
+    ).orders,
+  );
   assert.equal(new Set(ids).size, 63);
+  assert.equal(
+    new Set(ids.filter((id) => map[id].k === 8).map((id) => map[id].l)).size,
+    1,
+  );
   assert.equal(ids.filter((id) => !map[id].o.length).length, 15);
   assert.equal(
     new Set(ids.filter((id) => map[id].blank).map((id) => map[id].l)).size,
@@ -59,5 +73,5 @@ for (let days of [1, 3, 7, 14, 0]) {
 assert.equal(r.stage, 5);
 assert.equal(review(r, false, 0).stage, 0);
 console.log(
-  "PASS · 49 sources, 846 questions, 100 randomized tests, 10-point scoring, spaced repetition",
+  "PASS · 49 sources, 846 questions, 10 fixed papers × 10 repetitions, 10-point scoring, spaced repetition",
 );

@@ -8,31 +8,24 @@ function mix(a) {
   }
   return b;
 }
-function make(bank, history, nums = counts) {
-  let recent = new Set(history.find((h) => h.exam)?.ids || []);
-  return nums.flatMap((n, i) => {
-    let qs = mix(bank.filter((q) => q.k === i + 1)).sort(
-      (a, b) => Number(recent.has(a.id)) - Number(recent.has(b.id)),
-    );
-    if (i === 6) {
-      let ls = [...new Set(qs.map((x) => x.l))];
-      qs = ls.flatMap((l) =>
-        qs.filter((q) => q.l === l).sort((a, b) => a.blank - b.blank),
-      );
-    }
-    return qs.slice(0, n).map((q) => q.id);
-  });
-}
+const { make, options } = require("./papers.cjs");
 function session(ids, title, map, minutes = 0, mode = "quiz") {
   let groups = {},
     orders = {};
   for (let id of ids) {
     let q = map[id];
+    const ordered = mode.startsWith("paper:")
+      ? () =>
+          options(
+            q.o,
+            15359 * (Number(mode.slice(6)) + 1) + ids.indexOf(id) * 1033,
+          )
+      : () => mix(q.o);
     orders[id] = q.audio
       ? q.o
       : q.blank
-        ? (groups[q.l] ??= mix(q.o))
-        : mix(q.o);
+        ? (groups[q.l] ??= ordered())
+        : ordered();
   }
   return {
     ids,

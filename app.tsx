@@ -48,6 +48,17 @@ import {
   total,
   review,
 } from "./engine.cjs";
+import { papers } from "./papers.cjs";
+let paper = 0,
+  chat = false;
+const paperName = (i) => "Đề " + String(i + 1).padStart(2, "0");
+const useChat = () => chat && d.grader === "chat";
+const grading = () =>
+  useChat()
+    ? "Chấm tự động qua ChatGPT · Codex"
+    : ai && d.useAI
+      ? "Chấm qua API"
+      : "Chấm cơ bản theo mẫu";
 const names = [
   "",
   "Cách đọc Kanji",
@@ -83,7 +94,7 @@ const topics: any[] = [
     "15 bài giao tiếp",
   ],
   ["Đọc hiểu", BookText, [7], "#ae6d12", "#fff0d6", "15 đoạn văn"],
-  ["Kính ngữ", GraduationCap, [8], "#8959bf", "#f2e9ff", "52 câu đóng vai"],
+  ["Kính ngữ", GraduationCap, [8], "#8959bf", "#f2e9ff", "13 hội thoại"],
   [
     "Nghe hiểu N3",
     Headphones,
@@ -357,7 +368,60 @@ function Lesson({ value, set, all = true }: any) {
     </select>
   );
 }
+
+const scenes = [
+  "",
+  "Nghe điện thoại",
+  "Báo cáo công việc",
+  "Hỏi về máy tính sửa chữa",
+  "",
+  "Xin ý kiến tiền bối",
+  "Liên hệ giữa hai công ty",
+  "Chuyển lời nhắn",
+  "Xác nhận lịch hẹn",
+  "Giới thiệu nhân viên",
+  "Xin nghỉ phép",
+  "Tan ca và hỗ trợ đồng nghiệp",
+  "Phân công và thời hạn",
+  "Báo tin khẩn",
+  "",
+  "Trả lời cuộc gọi đến",
+];
+const sceneIds = (l) =>
+  bank.filter((x) => x.k === 8 && x.l === l).map((x) => x.id);
+const sceneTitle = (l) => "Kính ngữ · Bài " + l + " · " + scenes[l];
+function ScenePicker() {
+  return (
+    <>
+      <button onClick={() => go(1)}>
+        <ArrowLeft /> Chủ đề
+      </button>
+      <h1>問題8 · Hội thoại kính ngữ</h1>
+      <p>
+        Chọn một tình huống. Điền lời thoại của từng vai rồi nộp cả bài để xem
+        đáp án mẫu.
+      </p>
+      <div className="tiles mt-5">
+        {scenes.map(
+          (title, l) =>
+            title && (
+              <button
+                key={l}
+                className="card paper"
+                onClick={() => start(sceneIds(l), sceneTitle(l), 0, "dialogue")}
+              >
+                <b>Bài {l}</b>
+                <span>{title}</span>
+                <small>{sceneIds(l).length} lượt thoại</small>
+              </button>
+            ),
+        )}
+      </div>
+    </>
+  );
+}
 function Practice() {
+  if (topic === 4) return <ScenePicker />;
   if (topic < 0)
     return (
       <>
@@ -479,6 +543,8 @@ function Practice() {
   );
 }
 function Exam() {
+  let ids = make(bank, paper, nums);
+  let custom = nums.some((v, i) => v !== counts[i]);
   let n = nums.reduce((a, b) => a + b, 0),
     sum = nums.reduce((a, b, i) => a + b * weight[i], 0);
   return (
@@ -488,10 +554,38 @@ function Exam() {
         Đề mặc định theo bảng 63 câu. Ghi chú TEST-B ghi 58 câu, chưa xác định 5
         câu chênh lệch.
       </p>
+      <Heading title="Chọn đề cố định" />
+      <p>Mỗi đề giữ nguyên câu hỏi, thứ tự và vị trí đáp án qua các lần thi.</p>
+      <div className="paperGrid">
+        {papers.map(([title, l], i) => {
+          let attempts = d.history.filter(
+            (h) => h.mode === "paper:" + i && h.title === paperName(i),
+          );
+          return (
+            <button
+              key={i}
+              className={paper === i ? "card paper chosen" : "card paper"}
+              onClick={() => {
+                paper = i;
+                render();
+              }}
+            >
+              <b>{paperName(i)}</b>
+              <span>{title}</span>
+              <small>
+                {attempts.length
+                  ? "Gần nhất " + attempts[0].point + "/10"
+                  : "Chưa thi"}{" "}
+                · Đọc bài {l}
+              </small>
+            </button>
+          );
+        })}
+      </div>
       <div className="duo setup">
         <section className="card pad">
           <div className="row">
-            <h3>Cấu trúc đề</h3>
+            <h3>{paperName(paper)} · Cấu trúc đề</h3>
             <button
               className="link"
               onClick={() => {
@@ -510,7 +604,7 @@ function Exam() {
                 aria-label={names[i + 1]}
                 type="number"
                 min="0"
-                max={bank.filter((q) => q.k === i + 1).length}
+                max={i === 7 ? 5 : bank.filter((q) => q.k === i + 1).length}
                 value={n || ""}
                 onChange={(e) => {
                   nums[i] = Math.max(
@@ -525,6 +619,17 @@ function Exam() {
           ))}
         </section>
         <section className="card pad">
+          <h3>
+            {paperName(paper)} · {papers[paper][0]}
+          </h3>
+          <p>
+            問題8 · Bài{" "}
+            {[
+              ...new Set(
+                ids.filter((id) => map[id].k === 8).map((id) => map[id].l),
+              ),
+            ].join(", ") || "—"}
+          </p>
           <h3>
             {n} câu · {nums[4] + nums[7]} tự luận
           </h3>
@@ -546,23 +651,20 @@ function Exam() {
             />
           </label>
           <p>Nghe một lần. Đáp án hiện sau khi nộp. Hết giờ bài sẽ tự nộp.</p>
-          <p>
-            {ai && d.useAI
-              ? "AI chấm bài viết qua API."
-              : "Đối chiếu bài viết với đáp án mẫu."}
-          </p>
+          <p>{grading()}</p>
           <button
             disabled={!n || !minutes}
             className="primary"
             onClick={() =>
               start(
-                make(bank, d.history, nums),
-                "Thi thử #" + (exams().length + 1),
+                ids,
+                paperName(paper) + (custom ? " · Tùy chỉnh" : ""),
                 minutes,
+                "paper:" + paper,
               )
             }
           >
-            Vào thi <ArrowRight />
+            Vào thi · {paperName(paper)} <ArrowRight />
           </button>
         </section>
       </div>
@@ -574,6 +676,10 @@ async function grade(s, id, force = false) {
   let q = map[id],
     answer = s.answers[id]?.trim() || "",
     g = basic(q, answer);
+  if (!q.o.length && answer && useChat()) {
+    await chatBatch(s, [id]);
+    return;
+  }
   if (!q.o.length && answer && ai && d.useAI) {
     try {
       g = await post("/api/grade", { id, answer });
@@ -582,6 +688,24 @@ async function grade(s, id, force = false) {
     }
   }
   s.grades[id] = g;
+}
+async function chatBatch(s, ids) {
+  if (!ids.length) return;
+  const rows = ids.map((id) => ({ id, answer: s.answers[id].trim() }));
+  try {
+    let grades = await post("/api/chat", { rows });
+    for (let id of ids) {
+      if (!grades[id]?.ai) throw Error();
+      s.grades[id] = grades[id];
+    }
+  } catch {
+    for (let { id, answer } of rows) {
+      let g = basic(map[id], answer);
+      g.feedback =
+        "ChatGPT chưa chấm được. Đang dùng điểm cơ bản. " + g.feedback;
+      s.grades[id] = g;
+    }
+  }
 }
 async function check(s, id) {
   busy = "Đang kiểm tra…";
@@ -595,6 +719,16 @@ async function submit(auto = false) {
   if (!s || busy) return;
   let left = s.ids.filter((id) => !s.answers[id]?.trim()).length;
   if (
+    s.mode === "dialogue" &&
+    left &&
+    !confirm(
+      "Bạn còn " +
+        left +
+        " lượt chưa điền. Nộp bài và tính 0 điểm cho các lượt trống?",
+    )
+  )
+    return;
+  if (
     !auto &&
     s.exam &&
     !confirm("Nộp bài? Còn " + left + " câu chưa trả lời.")
@@ -603,8 +737,19 @@ async function submit(auto = false) {
   busy = "Đang chấm bài…";
   render();
   let queue = s.ids.filter(
-    (id) => !s.grades[id] && (s.exam || s.answers[id]?.trim()),
+    (id) =>
+      !s.grades[id] &&
+      (s.exam || s.mode === "dialogue" || s.answers[id]?.trim()),
   );
+  if (useChat()) {
+    let ids = queue.filter((id) => !map[id].o.length && s.answers[id]?.trim());
+    if (ids.length) {
+      busy = "ChatGPT đang chấm " + ids.length + " câu viết…";
+      render();
+      await chatBatch(s, ids);
+      queue = queue.filter((id) => !s.grades[id]);
+    }
+  }
   await Promise.all(
     Array.from({ length: 3 }, async () => {
       while (queue.length) {
@@ -733,7 +878,7 @@ function Solution({ q, s }: any) {
         {g.manual
           ? " · Tự chấm"
           : g.ai
-            ? " · AI"
+            ? " · " + (g.provider || "AI")
             : !q.o.length
               ? " · Cơ bản"
               : ""}
@@ -779,6 +924,57 @@ function Solution({ q, s }: any) {
     </div>
   );
 }
+function Kaiwa({ s, q, done = false }) {
+  const rows = bank.filter(
+    (x) => x.k === 8 && x.l === q.l && s.ids.includes(x.id),
+  );
+  const role = q.context.split("\n")[0];
+  return (
+    <section className="kaiwa">
+      <p>会話を作ろう · Bài {q.l}</p>
+      <h3>{role}</h3>
+      <div className="kaiHeader">
+        <b>指示 · Ngữ cảnh và yêu cầu</b>
+        <b>会話 · Lời thoại của bạn</b>
+      </div>
+      {rows.map((x, j) => {
+        const line = x.p.split("\n").at(-1),
+          speaker = line[0],
+          index = s.ids.indexOf(x.id);
+        return (
+          <div key={x.id} className="kaiRow">
+            <div>
+              <b>{speaker}:</b> {line.slice(2).trim()}
+              {done && <div className="sample">Mẫu · {x.a}</div>}
+            </div>
+            <div>
+              {done ? (
+                <span>{s.answers[x.id] || "Bỏ trống"}</span>
+              ) : (
+                <textarea
+                  className="kaiInput"
+                  aria-label={"Lượt " + (j + 1) + " vai " + speaker}
+                  value={s.answers[x.id] || ""}
+                  maxLength={1200}
+                  onFocus={() => {
+                    if (s.mode !== "dialogue" && s.i !== index) {
+                      s.i = index;
+                      render(true);
+                    }
+                  }}
+                  onChange={(e) => {
+                    s.answers[x.id] = e.target.value;
+                    render(true);
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 function Quiz() {
   let s = d.active,
     i = s.i,
@@ -788,6 +984,31 @@ function Quiz() {
     card = s.mode === "cards",
     v = s.answers[id] || "",
     last = i === s.ids.length - 1;
+  if (s.mode === "dialogue")
+    return (
+      <section className="card pad">
+        <div className="row">
+          <h2>{s.title}</h2>
+          <button onClick={() => go(0)}>
+            <X /> Tạm rời
+          </button>
+        </div>
+        <p>
+          1 tình huống · {s.ids.length} lượt thoại · Chỉ hiện đáp án mẫu sau khi
+          nộp.
+        </p>
+        <Kaiwa s={s} q={q} />
+        <div className="row">
+          <small>
+            {s.ids.filter((t) => s.answers[t]?.trim()).length}/{s.ids.length}{" "}
+            lượt đã điền · {grading()}
+          </small>
+          <button className="primary" onClick={() => submit()}>
+            Nộp bài
+          </button>
+        </div>
+      </section>
+    );
   function remember(ok) {
     s.answers[id] = ok ? "Đã nhớ" : "Chưa nhớ";
     s.grades[id] = { score: ok ? weight[q.k - 1] : 0 };
@@ -809,7 +1030,7 @@ function Quiz() {
               CÂU {i + 1} / {s.ids.length}　{q.l ? "BÀI " + q.l : ""}
             </span>
             <div className="flex gap-2">
-              {!s.exam && q.ruby && (
+              {!s.exam && q.ruby && q.k !== 8 && (
                 <button
                   onClick={() => {
                     d.ruby = !d.ruby;
@@ -860,26 +1081,35 @@ function Quiz() {
           ) : (
             <>
               <h3>
+                {q.k <= 8
+                  ? "問題 " + q.k + " · "
+                  : q.k <= 11
+                    ? "聴解 " + (q.k - 8) + " · "
+                    : ""}
                 {names[q.k]} {q.blank ? " · Ô " + q.blank : ""} {q.g}
               </h3>
               <small>
                 {q.made ? "Biên soạn thêm" : "Theo tài liệu gốc"} ·{" "}
                 {weight[q.k - 1] / 10} điểm
               </small>
-              <div className="jp pre">
-                {q.ruby && d.ruby && !s.exam
-                  ? q.ruby.map(([w, r], j) =>
-                      r ? (
-                        <ruby key={j}>
-                          {w}
-                          <rt>{r}</rt>
-                        </ruby>
-                      ) : (
-                        w
-                      ),
-                    )
-                  : q.p}
-              </div>
+              {q.k === 8 ? (
+                <Kaiwa s={s} q={q} />
+              ) : (
+                <div className="jp pre">
+                  {q.ruby && d.ruby && !s.exam
+                    ? q.ruby.map(([w, r], j) =>
+                        r ? (
+                          <ruby key={j}>
+                            {w}
+                            <rt>{r}</rt>
+                          </ruby>
+                        ) : (
+                          w
+                        ),
+                      )
+                    : q.p}
+                </div>
+              )}
               {q.audio && <Sound key={id} q={q} s={s} />}
               {q.o.length ? (
                 <div className="options">
@@ -909,29 +1139,27 @@ function Quiz() {
                 </div>
               ) : (
                 <>
-                  <textarea
-                    maxLength={1200}
-                    disabled={!!g}
-                    value={v}
-                    placeholder="Nhập lời thoại tiếng Nhật hoặc phần còn thiếu…"
-                    onChange={(e) => {
-                      s.answers[id] = e.target.value;
-                      render(true);
-                    }}
-                  />
-                  <small>
-                    {ai && d.useAI
-                      ? "AI chấm theo tiêu chí và đáp án mẫu"
-                      : "Chấm cơ bản • Chấp nhận mẫu có sẵn, câu khác cần đối chiếu"}
-                  </small>
+                  {q.k !== 8 && (
+                    <textarea
+                      maxLength={1200}
+                      disabled={!!g}
+                      value={v}
+                      placeholder="Nhập lời thoại tiếng Nhật hoặc phần còn thiếu…"
+                      onChange={(e) => {
+                        s.answers[id] = e.target.value;
+                        render(true);
+                      }}
+                    />
+                  )}
+                  <small>{grading()}</small>
                 </>
               )}
-              {g && <Solution q={q} s={s} />}
+              {q.k !== 8 && g && <Solution q={q} s={s} />}
               <div className="row heading">
                 <button disabled={!i} onClick={() => jump(i - 1)}>
                   <ChevronLeft /> Trước
                 </button>
-                {!s.exam && !g ? (
+                {!s.exam && !g && q.k !== 8 ? (
                   <button
                     className="primary"
                     disabled={!v.trim()}
@@ -939,7 +1167,7 @@ function Quiz() {
                   >
                     Kiểm tra
                   </button>
-                ) : g && !q.o.length ? (
+                ) : g && q.k !== 8 && !q.o.length ? (
                   <button
                     className="outline"
                     onClick={() => {
@@ -967,6 +1195,26 @@ function Quiz() {
             {s.ids.filter((x) => s.answers[x]?.trim()).length} / {s.ids.length}{" "}
             đã làm
           </p>
+          {s.mode?.startsWith("paper:") && (
+            <div className="parts">
+              {[...new Set<number>(s.ids.map((t) => map[t].k))].map((k) => {
+                let first = s.ids.findIndex((t) => map[t].k === k),
+                  count = s.ids.filter((t) => map[t].k === k).length;
+                return (
+                  <button
+                    className={k === q.k ? "link" : ""}
+                    key={k}
+                    onClick={() => jump(first)}
+                  >
+                    {k <= 8 ? "問題 " + k : "聴解 " + (k - 8)} · {names[k]}{" "}
+                    <small>
+                      {first + 1}–{first + count}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="numbers">
             {s.ids.map((x, j) => (
               <button
@@ -1065,9 +1313,7 @@ function Transfer({ h }) {
     JSON.stringify(items);
   return (
     <details className="card pad mb-4">
-      <summary>
-        Chấm {items.length} câu viết qua ChatGPT khi chưa có API
-      </summary>
+      <summary>Chấm thủ công {items.length} câu viết qua ChatGPT</summary>
       <p>
         Sao chép đề và câu trả lời vào ChatGPT, rồi dán JSON trả về bên dưới.
         Kiểm tra nội dung trước khi chia sẻ.
@@ -1178,6 +1424,11 @@ function Result() {
           render();
         }}
       />
+      {h.mode === "dialogue" && (
+        <section className="card pad mb-4">
+          <Kaiwa s={h} q={map[h.ids[0]]} done />
+        </section>
+      )}
       {h.ids.map((id, i) => {
         let q = map[id],
           g = h.grades[id];
@@ -1189,8 +1440,17 @@ function Result() {
               </b>
               <Mark id={id} />
             </div>
-            <div className="pre jp">{h.mode === "cards" ? q.ex : q.p}</div>
-            <p>Bạn chọn • {h.answers[id] || "Bỏ trống"}</p>
+            <div className="pre jp">
+              {q.k === 8
+                ? q.p.split("\n").at(-1)
+                : h.mode === "cards"
+                  ? q.ex
+                  : q.p}
+            </div>
+            <p>
+              {q.k === 8 ? "Bạn viết" : "Bạn chọn"} •{" "}
+              {h.answers[id] || "Bỏ trống"}
+            </p>
             <Solution q={q} s={h} />
             {!q.o.length && (
               <div className="actions">
@@ -1219,7 +1479,7 @@ function Result() {
                     </option>
                   ))}
                 </select>
-                {ai && d.useAI && h.answers[id] && (
+                {(useChat() || (ai && d.useAI)) && h.answers[id] && (
                   <button
                     onClick={async () => {
                       await check(h, id);
@@ -1308,7 +1568,7 @@ function Review() {
         <button
           className="outline"
           disabled={!list.length}
-          onClick={() => start(mix(list), "Thi lại", Math.max(5, list.length))}
+          onClick={() => start(list, "Thi lại", Math.max(5, list.length))}
         >
           Thi lại · {Math.max(5, list.length)} phút
         </button>
@@ -1592,25 +1852,29 @@ function SettingsPage() {
           />{" "}
           Giao diện tối
         </label>
-        <label>
-          <input
-            type="checkbox"
-            disabled={!ai}
-            checked={ai && !!d.useAI}
-            onChange={() => {
-              d.useAI = !d.useAI;
-              render(true);
-            }}
-          />{" "}
-          Chấm tự luận bằng AI
-        </label>
+        <h3>Chấm tự luận</h3>
+        <select
+          value={useChat() ? "chat" : ai && d.useAI ? "api" : "basic"}
+          onChange={(e) => {
+            d.grader = e.target.value;
+            d.useAI = d.grader === "api";
+            render(true);
+          }}
+        >
+          <option value="chat" disabled={!chat}>
+            ChatGPT qua Codex {chat ? "· Đã đăng nhập" : "· Cần đăng nhập"}
+          </option>
+          <option value="basic">Chấm cơ bản trên máy</option>
+          <option value="api" disabled={!ai}>
+            OpenAI API {ai ? "" : "· Cần khóa"}
+          </option>
+        </select>
         <p>
-          {ai
-            ? "Đã cấu hình khóa."
-            : "Chưa có khóa. Tạo .env với OPENAI_API_KEY rồi khởi động lại ứng dụng."}{" "}
-          Khi bật, đề tự luận, đáp án mẫu và câu bạn viết sẽ được gửi tới OpenAI
-          để chấm và có thể phát sinh phí. Điểm chỉ mang tính tham khảo.
-        </p>
+          ChatGPT dùng phiên đăng nhập Codex trên máy, tính vào hạn mức Codex.
+          Khi kiểm tra hoặc nộp bài, đề, đáp án mẫu và câu bạn viết được gửi tới
+          OpenAI. Nếu kết nối lỗi, hệ thống sẽ chấm theo mẫu. API riêng có thể
+          phát sinh phí.
+        </p>{" "}
         <h3>Dữ liệu trên máy này</h3>
         <div className="actions">
           <button
@@ -1650,6 +1914,7 @@ function SettingsPage() {
                   if (confirm("Thay tiến độ hiện tại bằng bản sao lưu?")) {
                     d = x;
                     d.useAI = false;
+                    d.grader = "basic";
                     render(true);
                   }
                 } catch {
@@ -1773,7 +2038,28 @@ Promise.all([get("/source.json"), get("/bank.json"), get("/api/data")])
       saved: {},
       history: [],
     };
+    const old = d.active;
+    if (
+      old?.title === "Kính ngữ" &&
+      !old.exam &&
+      old.mode === "quiz" &&
+      old.ids.every((t) => map[t]?.k === 8)
+    ) {
+      const l = map[old.ids[old.i]].l;
+      if (
+        !Object.keys(old.answers).some(
+          (t) => old.answers[t] && map[t]?.l !== l,
+        ) &&
+        !Object.keys(old.grades).length
+      ) {
+        const updated = session(sceneIds(l), sceneTitle(l), map, 0, "dialogue");
+        Object.assign(updated, { answers: old.answers, marks: old.marks });
+        d.active = updated;
+      }
+    }
     ai = status.ai;
+    chat = !!status.chat;
+    if (!d.grader) d.grader = chat ? "chat" : ai && d.useAI ? "api" : "basic";
     render();
     setInterval(() => {
       if (d.active?.exam && d.active.end <= Date.now() && !busy) submit(true);

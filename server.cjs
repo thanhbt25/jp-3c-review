@@ -6,6 +6,7 @@ db.exec("CREATE TABLE IF NOT EXISTS study(id integer primary key, data text)");
 const bank = new Map(require("./public/bank.json").bank.map((q) => [q.id, q]));
 const port = Number(process.env.PORT || 3173),
   key = process.env.OPENAI_API_KEY;
+const chat = require("./chat-grader.cjs");
 async function grade(id, answer) {
   let q = bank.get(id);
   if (
@@ -78,6 +79,7 @@ http
         if (req.method === "GET" && u === "/api/data")
           return send({
             ai: !!key,
+            chat: chat.available(),
             data: JSON.parse(
               db.prepare("SELECT data FROM study WHERE id=1").get()?.data ||
                 "null",
@@ -105,6 +107,11 @@ http
           );
           return send(true);
         }
+        if (
+          u === "/api/chat" &&
+          req.headers.origin === "http://" + req.headers.host
+        )
+          return send(await chat.assess(bank, body.rows));
         if (u === "/api/grade" && key)
           return send(await grade(body.id, body.answer));
         throw Error("unavailable");

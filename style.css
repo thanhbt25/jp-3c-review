@@ -775,3 +775,135 @@ progress {
 .ring {
   border: none;
 }
+.paperGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.paper {
+  align-items: start;
+  text-align: left;
+  flex-direction: column;
+  padding: 16px;
+  gap: 5px;
+  border-radius: 14px;
+  line-height: 1.45;
+}
+.paper b {
+  color: var(--red);
+  font-size: 16px;
+}
+.paper span {
+  color: var(--ink);
+}
+.paper small {
+  margin-top: auto;
+}
+.parts button {
+  width: 100%;
+  font-size: 13px;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.parts small {
+  white-space: nowrap;
+}
+.kaiwa {
+  margin: 15px 0 20px;
+}
+.kaiwa h3 {
+  font-size: 17px;
+  letter-spacing: normal;
+  line-height: 1.7;
+}
+.kaiHeader,
+.kaiRow {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  border: 1px solid var(--line);
+  margin-top: -1px;
+}
+.kaiHeader {
+  background: var(--bg);
+  border-radius: 11px 11px 0 0;
+  font-size: 14px;
+}
+.kaiHeader > b,
+.kaiRow > div {
+  padding: 12px;
+}
+.kaiRow {
+  font-size: 16px;
+  line-height: 1.8;
+}
+.kaiRow > div + div,
+.kaiHeader > b + b {
+  border-left: 1px solid var(--line);
+}
+.kaiRow b,
+.kaiRow summary {
+  color: var(--red);
+  font-size: 14px;
+}
+.kaiRow summary {
+  margin: 5px 0;
+}
+.focusRow {
+  box-shadow: inset 3px 0 var(--red);
+}
+.say {
+  margin: 0;
+  align-items: baseline;
+  gap: 6px;
+}
+.say textarea {
+  min-height: 88px;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.65;
+  padding: 9px;
+}
+.sample {
+  margin: 8px 0;
+  color: var(--green);
+}
+@media (max-width: 650px) {
+  .paperGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paper {
+    padding: 11px;
+    font-size: 14px;
+  }
+  .kaiRow {
+    font-size: 14px;
+  }
+  .kaiHeader > b,
+  .kaiRow > div {
+    padding: 7px;
+  }
+  .say {
+    display: block;
+  }
+  .say textarea {
+    min-height: 125px;
+  }
+  .kaiRow summary {
+    font-size: 12px;
+  }
+}
+.kaiRow .kaiInput {
+  margin: 0;
+  min-height: 96px;
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  line-height: 1.6;
+  resize: vertical;
+}
