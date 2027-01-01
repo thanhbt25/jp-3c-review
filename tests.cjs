@@ -31,6 +31,20 @@ for (let q of bank) {
   }
   if (q.blank) assert.equal(q.p.match(/【./g).join(""), "【1【2【3【4【5");
 }
+const readings = bank.filter((q) => q.k === 1);
+assert.equal(readings.length, 121);
+for (const q of readings) {
+  assert.equal(q.o.length, 4);
+  assert.deepEqual(q.o, require("./readings.cjs")(q.a));
+}
+assert.deepEqual(readings.find((q) => q.p === "交渉").o, [
+  "こうしょう",
+  "こしょう",
+  "こうしょ",
+  "こしょ",
+]);
+assert(readings.find((q) => q.p === "早速").o.includes("さそく"));
+assert(readings.find((q) => q.p === "会議").o.includes("かいき"));
 let prev = [];
 for (let i = 0; i < 100; i++) {
   let ids = make(bank, i % 10, require("./engine.cjs").counts),

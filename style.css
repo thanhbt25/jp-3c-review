@@ -1,7 +1,7 @@
 @import "tailwindcss" source(none);
 @source "./app.tsx";
 :root {
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: "Segoe UI", Arial, "Yu Gothic", Meiryo, sans-serif;
   font-size: 15px;
   --red: #dc4d34;
   --ink: #1d2b43;
@@ -398,7 +398,6 @@ label {
   line-height: 1.9;
 }
 .jp {
-  font-family: "Yu Gothic", "Meiryo", sans-serif;
   font-size: 19px;
   line-height: 2;
   margin: 16px 0;

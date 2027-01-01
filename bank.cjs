@@ -28,7 +28,42 @@ function add(k, l, p, a, ex, o = [], extra = {}) {
     ...extra,
   });
 }
-let seed = 93;
+const readingOptions = require("./readings.cjs");
+// Ưu tiên từ có chung Kanji và ít khác biệt về cách đọc.
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (const ch of a) {
+    const next = [row[0] + 1];
+    for (let j = 0; j < b.length; j++)
+      next.push(
+        Math.min(next[j] + 1, row[j + 1] + 1, row[j] + Number(ch !== b[j])),
+      );
+    row = next;
+  }
+  return row[b.length];
+}
+function wordOptions(w, r, m, kanjiOnly) {
+  const chars = [...new Set(w.match(/\p{Script=Han}/gu) || [])];
+  const ranked = vocab
+    .filter(
+      ([, word, reading, meaning]) =>
+        word !== w &&
+        meaning !== m &&
+        (!kanjiOnly ||
+          (reading !== r &&
+            /\p{Script=Han}/u.test(word) &&
+            !word.includes("（"))),
+    )
+    .map(([, word, reading]) => ({
+      word,
+      score:
+        distance(r, reading) +
+        Math.abs(word.length - w.length) -
+        2 * chars.filter((c) => word.includes(c)).length,
+    }))
+    .sort((a, b) => a.score - b.score);
+  return [w, ...ranked.slice(0, 3).map((t) => t.word)];
+}
 function sample(a, n) {
   return [...new Set(a)]
     .map((x) => [x, (seed = (seed * 16807) % 2147483647)])
@@ -38,10 +73,10 @@ function sample(a, n) {
 }
 for (let [i, w, r, m] of vocab) {
   let ex = w + " 【" + r + "】 · " + m;
-  for (let [k, p, a, j] of [
-    [1, w, r, 2],
-    [2, r, w, 1],
-    [12, m, w, 1],
+  for (let [k, p, a] of [
+    [1, w, r],
+    [2, r, w],
+    [12, m, w],
   ]) {
     if (
       k !== 12 &&
@@ -56,25 +91,13 @@ for (let [i, w, r, m] of vocab) {
       p,
       a,
       ex,
-      [
-        a,
-        ...sample(
-          vocab
-            .filter(
-              (t) =>
-                t[j] !== a &&
-                t[3] !== m &&
-                (k === 12 ||
-                  (/\p{Script=Han}/u.test(t[1]) && !t[1].includes("（"))),
-            )
-            .map((t) => t[j]),
-          3,
-        ),
-      ],
+      k === 1 ? readingOptions(a) : wordOptions(w, r, m, k === 2),
       { ref: "BJT · " + i },
     );
   }
 }
+// Giữ nguyên phương án của các phần sau khi thay đổi phần từ vựng.
+let seed = 1489090548;
 const endings =
   "ませんか たいです らしいです のに かもしれません ほうがいいでしょうか のほうが からですか ても んじゃないでしょうか って くらい なんて とか とおり によって おかげで からこそ ことにした といえば かねません うちに たびに さえ がきっかけで というわけです だけに ことに ところで わけにはいきません".split(
     " ",
